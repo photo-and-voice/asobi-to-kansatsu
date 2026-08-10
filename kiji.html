@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>記事の一覧｜遊びと観察</title>
+<meta name="description" content="これまでに書いた記事の全部。行った場所と、その日のこと。">
+<meta property="og:title" content="記事の一覧｜遊びと観察">
+<meta property="og:description" content="これまでに書いた記事の全部。行った場所と、その日のこと。">
+<meta property="og:site_name" content="遊びと観察">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div id="head"></div>
+<main class="page">
+  <h1 class="title">記事の一覧</h1>
+  <p class="caption" id="summary"></p>
+  <div class="list stack-8" id="list"><p class="quiet">読み込んでいます…</p></div>
+</main>
+<div id="foot"></div>
+
+<script src="app.js?v=2"></script>
+<script>
+document.getElementById("head").innerHTML = header("kiji");
+document.getElementById("foot").innerHTML = footer();
+
+(async () => {
+  const list = document.getElementById("list");
+  try{
+    const fields = await sbGet("asobi_fields?status=eq.issue&select=*&order=started_on.desc");
+    if(!fields.length){ list.innerHTML = '<p class="quiet">まだ記事がありません。</p>'; return; }
+    const ids = fields.map(f=>'"'+f.id+'"').join(",");
+    const photos = await sbGet("asobi_photos?field_id=in.("+ids+")&select=field_id,public_id,seq,role&order=seq.asc");
+
+    const places = [...new Set(fields.map(f=>f.name).filter(Boolean))].length;
+    document.getElementById("summary").textContent =
+      fields.length + "本　" + places + "か所　" + photos.length + "篇";
+
+    list.innerHTML = fields.map(f => {
+      const ps = photos.filter(p=>p.field_id===f.id);
+      const pid = (f.cover_public_id && ps.some(p=>p.public_id===f.cover_public_id))
+        ? f.cover_public_id : ((ps.find(p=>p.role==="main")||ps[0]||{}).public_id);
+      const href = "issue.html?slug=" + encodeURIComponent(f.slug);
+      const first = (f.intro||"").split(/\n/).find(Boolean) || "";
+      return '<article class="item">'
+        + '<a class="shot" href="' + href + '">'
+        + (pid ? '<img src="' + wide(pid, 560) + '" alt="" loading="lazy">' : '<span></span>')
+        + '</a>'
+        + '<div>'
+        +   '<p class="meta">' + [plainNo(f.issue_no), period(f), esc(f.name||"")].filter(Boolean)
+              .map(s=>'<span>'+s+'</span>').join("") + '</p>'
+        +   '<a href="' + href + '"><span class="t">' + esc(f.title || f.name || "") + '</span></a>'
+        +   (first ? '<p class="excerpt">' + esc(first) + '</p>' : "")
+        +   '<p class="data stack-4"><span>' + ps.length + '篇</span></p>'
+        + '</div>'
+        + '</article>';
+    }).join("");
+  }catch(e){
+    list.innerHTML = '<p class="quiet">読み込めませんでした。</p>';
+  }
+})();
+</script>
+</body>
+</html>

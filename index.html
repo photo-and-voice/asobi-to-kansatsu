@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊びと観察</title>
+<meta name="description" content="登山や散歩で遊んだ時の観察ノート。写真と文章と、時々動画で書いています。">
+<meta property="og:title" content="遊びと観察">
+<meta property="og:description" content="登山や散歩で遊んだ時の観察ノート。写真と文章と、時々動画で書いています。">
+<meta property="og:site_name" content="遊びと観察">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div id="head"></div>
+
+<a class="cover" id="cover" href="#" aria-label="最新の記事を読む">
+  <img id="coverImg" alt="">
+  <div class="veil-a"></div>
+  <div class="veil-b"></div>
+  <div class="vert">
+    <div class="place" id="coverPlace"></div>
+    <div class="no" id="coverNo"></div>
+  </div>
+  <div class="foot-in">
+    <div class="lead" id="coverLead"></div>
+    <div class="when" id="coverWhen"></div>
+  </div>
+</a>
+
+<section class="page stack-7">
+  <div class="sectionhead">
+    <span>写真から入る</span>
+    <button id="shuffle" type="button">べつの写真</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <p class="caption">開くたびに並びが変わります。押すと、その写真の記事へ。</p>
+  <p class="stack-6"><a href="kiji.html">記事の一覧を見る</a></p>
+</section>
+
+<div class="colophon">
+  <div class="in">
+    <img src="assets/logo-mark.png" alt="">
+    <p>登山や散歩で遊んだ時の観察ノートです。<br>写真と文章と、時々動画を組み合わせて書いていきます。<br>撮った場所と時間は、遊びの記録に残しています。</p>
+    <span class="sign">2026 ／ Shingo</span>
+  </div>
+</div>
+
+<script src="app.js?v=2"></script>
+<script>
+document.getElementById("head").innerHTML = header("");
+
+(async () => {
+  try{
+    const fields = await sbGet("asobi_fields?status=eq.issue&select=*&order=started_on.desc");
+    if(!fields.length) return;
+    const ids = fields.map(f=>'"'+f.id+'"').join(",");
+    const photos = await sbGet("asobi_photos?field_id=in.("+ids+")&select=field_id,public_id,seq,role&order=seq.asc");
+
+    /* ── 表紙 = 最新の記事 ── */
+    const f = fields[0];
+    const ps = photos.filter(p=>p.field_id===f.id);
+    const pid = (f.cover_public_id && ps.some(p=>p.public_id===f.cover_public_id))
+      ? f.cover_public_id : ((ps.find(p=>p.role==="main")||ps[0]||{}).public_id);
+
+    const img = document.getElementById("coverImg");
+    const paint = () => { if(pid) img.src = coverSrc(f, pid, window.innerWidth>=900); };
+    paint();
+    img.alt = (f.title || f.name || "") + "の写真";
+    document.getElementById("coverPlace").textContent = f.name || "";
+    document.getElementById("coverNo").textContent = kanjiNo(f.issue_no);
+    document.getElementById("coverLead").textContent = f.title || f.name || "";
+    document.getElementById("coverWhen").textContent = period(f);
+    document.getElementById("cover").href = "issue.html?slug=" + encodeURIComponent(f.slug);
+
+    /* ── 写真から入る。フィールドごとにまとめてから一枚ずつ順に取る ── */
+    const byField = {};
+    photos.forEach(p => { (byField[p.field_id] = byField[p.field_id] || []).push(p); });
+    const of = id => fields.find(x=>x.id===id) || {};
+    const count = () => window.innerWidth >= 900 ? 16 : 9;
+
+    function draw(){
+      const n = count();
+      const groups = Object.keys(byField)
+        .map(k => ({ id:k, list:[...byField[k]].sort(()=>Math.random()-.5) }))
+        .sort(()=>Math.random()-.5);
+      const picked = []; let round = 0;
+      while(picked.length < n && groups.some(g => g.list.length > round)){
+        for(const g of groups){
+          if(picked.length >= n) break;
+          if(g.list[round]) picked.push({ p:g.list[round], id:g.id });
+        }
+        round++;
+      }
+      document.getElementById("tiles").innerHTML = picked.map(it => {
+        const fl = of(it.id);
+        return '<a class="tile" href="issue.html?slug=' + encodeURIComponent(fl.slug||"") + '">'
+          + '<img src="' + square(it.p.public_id, 500) + '" alt="' + esc(fl.name||"") + 'の写真" loading="lazy">'
+          + '<span>' + esc(fl.name||"") + '</span></a>';
+      }).join("");
+    }
+    draw();
+    document.getElementById("shuffle").addEventListener("click", draw);
+
+    let last = count();
+    window.addEventListener("resize", () => {
+      paint();
+      if(count() !== last){ last = count(); draw(); }
+    });
+  }catch(e){ /* 静かに */ }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊びの記録｜遊びと観察</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page" id="app"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  app.innerHTML = header("daicho") + `
+    <div class="stack-9">
+      <h1 class="title stack-4">遊びの記録</h1>
+      <p class="prose stack-6 quiet">号を読んで、どこで撮ったのか、どんな一日だったのかが気になったら、ここが続きです。</p>
+      <p class="data stack-5" id="nums"></p>
+    </div>
+    <div class="stack-9">
+      <h2 class="h2">場所</h2>
+      <p class="quiet stack-4" style="font-size:15px">点は、写真を撮った場所。いちばん新しい号がオレンジ、それより前の号は紺。</p>
+      <div id="map" class="stack-5"></div>
+    </div>
+    <div class="stack-10" id="walks"></div>` + footer();
+
+  try{
+    const fields = await sbGet("asobi_fields?select=*&order=started_on.desc");
+    if(!fields.length){ document.getElementById("nums").textContent = "まだ記録がありません。"; return; }
+    const ids = fields.map(f=>'"'+f.id+'"').join(",");
+    const photos = await sbGet("asobi_photos?field_id=in.("+ids+")&select=*&order=captured_at.asc");
+    const byField = f => photos.filter(p=>p.field_id===f.id);
+
+    // 数字の行
+    const evs = photos.map(p=>p.ev).filter(v=>v!=null);
+    document.getElementById("nums").textContent =
+      [ photos.length+"篇", fields.length+"のフィールド",
+        (fields.filter(f=>f.status==="issue").length)+"号" ].join("　|　");
+
+    // 地図
+    const map = L.map("map",{scrollWheelZoom:false}).setView([35.0,135.5],7);
+    L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",
+      { attribution:"地理院タイル", maxZoom:17 }).addTo(map);
+    const pts = [];
+    fields.filter(f=>f.lat!=null).forEach((f,i) => {
+      const newest = i===0;
+      const m = L.circleMarker([f.lat,f.lng],{ radius:10, weight:2, color:"#FBFAF7",
+        fillColor: newest ? "#FD4E27" : "#01295A", fillOpacity:1 }).addTo(map);
+      m.bindTooltip(esc(f.name), {permanent:true, direction:"right", offset:[10,0]});
+      const link = f.status==="issue" ? `<br><a href="issue.html?slug=${encodeURIComponent(f.slug)}">この号を読む</a>` : "";
+      m.bindPopup(`ここで撮った。<br>${jdate(f.started_on)}｜${esc(f.title||f.name)}｜${byField(f).length}篇${link}`);
+      pts.push([f.lat,f.lng]);
+    });
+    if(pts.length) map.fitBounds(pts, { padding:[60,60], maxZoom:12 });
+
+    // 時間と歩み(号ごと)
+    const W = 4*60, E = 22*60;   // 4時〜22時
+    const pos = m => Math.max(0, Math.min(100, ((m - W)/(E - W))*100));
+    document.getElementById("walks").innerHTML = fields.map(f => {
+      const ps = byField(f).filter(p=>p.captured_at);
+      if(!ps.length) return "";
+      const days = [...new Set(ps.map(p=>dayOf(p.captured_at)))];
+      let lastDay = null;
+      const wide = ps.map(p => {
+        const d = dayOf(p.captured_at);
+        const sep = (d !== lastDay) ? `<div class="daysep">${jdate(d)}</div>` : "";
+        lastDay = d;
+        return sep + `
+        <div class="walkrow" id="p-${p.id}">
+          <span class="p" style="left:${pos(minsOf(p.captured_at))}%"></span>
+          <span class="t" style="left:calc(${pos(minsOf(p.captured_at))}% + 14px)">
+            ${jtime(p.captured_at)}　${esc(p.subject||"")}
+            <span class="d">${[p.aperture?"f/"+p.aperture:null,p.shutter,p.iso?"ISO "+p.iso:null].filter(Boolean).join("・")}</span>
+          </span>
+        </div>`;
+      }).join("");
+      lastDay = null;
+      const narrow = ps.map(p => {
+        const d = dayOf(p.captured_at);
+        const sep = (d !== lastDay) ? `<div class="daysep">${jdate(d)}</div>` : "";
+        lastDay = d;
+        return sep + `<div class="r"><span class="tm">${jtime(p.captured_at)}</span>${esc(p.subject||"")}</div>`;
+      }).join("");
+      const link = f.status==="issue" ? `<a href="issue.html?slug=${encodeURIComponent(f.slug)}">${esc(f.title||f.name)}</a>` : esc(f.name);
+      return `<section class="stack-10">
+        <h2 class="h2">${link}</h2>
+        <p class="quiet stack-3" style="font-size:15px">横の位置が、撮った時刻。上から順にたどると、その日の歩み。</p>
+        <div class="wideonly">
+          <div class="axis">${[4,6,8,10,12,14,16,18,20,22].map(h=>`<span style="left:${pos(h*60)}%">${h}</span>`).join("")}</div>
+          <div class="stack-6">${wide}</div>
+        </div>
+        <div class="walklist narrowonly">${narrow}</div>
+      </section>`;
+    }).join("");
+
+    const st = document.createElement("style");
+    st.textContent = "@media(max-width:700px){.wideonly{display:none}}@media(min-width:701px){.narrowonly{display:none}}";
+    document.head.appendChild(st);
+
+    if(location.hash){ const el = document.querySelector(location.hash); if(el) el.scrollIntoView({block:"center"}); }
+  }catch(e){
+    document.getElementById("nums").textContent = "読み込めませんでした。" + String(e.message).slice(0,140);
+  }
+})();
+</script>
+</body>
+</html>

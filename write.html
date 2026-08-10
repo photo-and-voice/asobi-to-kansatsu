@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>号をつくる｜遊びと観察</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy-900:#01295A; --navy-700:#1B3F6B; --navy-500:#4A6489; --navy-300:#8FA0B8;
+  --sky-500:#83B3D5; --sky-200:#C3D9EA; --sky-050:#EDF3F8;
+  --ember-500:#FD4E27;
+  --paper-000:#FBFAF7; --paper-100:#F4F1EA; --hairline:#E2E4E1;
+  --font-gothic:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper-000);color:var(--navy-700);
+  font-family:var(--font-gothic);font-size:17px;line-height:2.0;letter-spacing:.04em}
+.wrap{max-width:1080px;margin:0 auto;padding:var(--s7) clamp(20px,5vw,64px) 160px}
+h1{font:500 32px/1.5 var(--font-gothic);color:var(--navy-900);margin:0 0 var(--s2);letter-spacing:.02em}
+h2{font:500 24px/1.5 var(--font-gothic);color:var(--navy-900);margin:var(--s9) 0 var(--s4);letter-spacing:.02em}
+p{margin:0 0 var(--s4)}
+.label{font:500 13px/1.4 var(--font-mono);letter-spacing:.12em;color:var(--navy-500);text-transform:uppercase}
+.meta{font:400 13px/1.7 var(--font-mono);color:var(--navy-500);letter-spacing:.04em}
+.quiet{color:var(--navy-500)}
+.small{font-size:15px}
+input,textarea,select{font-family:var(--font-gothic);font-size:17px;color:var(--navy-900);
+  background:none;border:0;border-bottom:1px solid var(--hairline);border-radius:0;
+  padding:var(--s2) 0;width:100%;letter-spacing:.04em}
+textarea{line-height:2.0;resize:vertical;min-height:5em}
+input:focus,textarea:focus,select:focus{outline:none;border-bottom-color:var(--navy-900)}
+select{border-bottom:1px solid var(--hairline);padding:var(--s2) 0}
+label.field{display:block;margin-bottom:var(--s5)}
+label.field > span{display:block;font:500 13px/1.4 var(--font-mono);letter-spacing:.12em;
+  color:var(--navy-500);text-transform:uppercase;margin-bottom:var(--s1)}
+button{font-family:var(--font-gothic);font-size:15px;letter-spacing:.06em;cursor:pointer}
+.btn{background:none;border:0;border-bottom:1px solid var(--navy-900);color:var(--navy-900);
+  padding:var(--s2) 0;border-radius:0}
+.btn:hover{color:var(--ember-500);border-bottom-color:var(--ember-500)}
+.btn-accent{border-bottom-color:var(--ember-500);color:var(--ember-500)}
+.btn:disabled{color:var(--navy-300);border-bottom-color:var(--navy-300);cursor:default}
+.linkish{background:none;border:0;padding:0;color:var(--navy-500);text-decoration:underline;
+  text-underline-offset:.25em;font-size:13px}
+.linkish:hover{color:var(--ember-500)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6)}
+@media(max-width:700px){ .cols{grid-template-columns:1fr;gap:var(--s5)}
+  #app > div[style*="repeat(5"]{grid-template-columns:repeat(2,1fr)!important} }
+.picker{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  width:100%;min-height:110px;margin:var(--s5) 0;border:1px dashed var(--hairline);
+  color:var(--navy-500);text-align:center;line-height:1.9;cursor:pointer;font-size:15px}
+.picker:hover{border-color:var(--navy-900)}
+.picker input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.rows{margin-top:var(--s5)}
+.row{display:grid;grid-template-columns:96px 1fr;gap:var(--s5);padding:var(--s5) 0;
+  border-top:1px solid var(--hairline);align-items:start}
+.row:last-child{border-bottom:1px solid var(--hairline)}
+.thumb{width:96px;height:96px;object-fit:cover;background:var(--paper-100)}
+.rowmain{min-width:0}
+.rowtop{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:baseline;margin-bottom:var(--s2)}
+.tag{font:400 13px/1.6 var(--font-mono);color:var(--navy-500);letter-spacing:.04em}
+.pill{font:500 13px/1 var(--font-mono);letter-spacing:.08em;padding:var(--s1) var(--s2);
+  border:1px solid var(--hairline);color:var(--navy-500);background:none;border-radius:0;cursor:pointer}
+.pill.on{border-color:var(--navy-900);color:var(--navy-900)}
+.pill.on.k{border-color:var(--ember-500);color:var(--ember-500)}
+.status{font-size:13px;color:var(--navy-500);margin-top:var(--s2);min-height:1.6em}
+.status.err{color:var(--ember-500)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper-000);
+  border-top:1px solid var(--hairline);padding:var(--s4) clamp(20px,5vw,64px)}
+.barin{max-width:1080px;margin:0 auto;display:flex;gap:var(--s6);align-items:center;justify-content:flex-end}
+.hide{display:none}
+/* トリミング */
+.cropwrap{margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--hairline)}
+.croprow{display:flex;gap:var(--s6);flex-wrap:wrap;margin-top:var(--s4)}
+.cropbox{flex:0 0 auto}
+.cropbox p{font:400 13px/1.6 var(--font-mono);letter-spacing:.06em;color:var(--navy-500);margin-bottom:var(--s2)}
+.stage{position:relative;overflow:hidden;background:var(--paper-100);cursor:grab;
+  border:1px solid var(--hairline);touch-action:none;user-select:none}
+.stage.dragging{cursor:grabbing}
+.stage img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;max-width:none}
+.stage-v{width:180px;height:300px}
+.stage-h{width:432px;height:180px}
+@media(max-width:700px){ .stage-h{width:280px;height:117px} }
+.zoom{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2)}
+.zoom input[type=range]{width:150px}
+.hr{border:0;border-top:1px solid var(--hairline);margin:var(--s8) 0}
+.loginbox{max-width:380px;margin-top:var(--s7)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+/* 遊びと観察 — 号をつくる v1
+   順序: 号をつくる → 写真を入れる → 並べて役割を決める → 声を書く → 保存 → 公開 */
+const SB_URL = "https://wjjpuaqamdoffwxiaeok.supabase.co";
+const SB_KEY = "sb_publishable_WOglL0dE9_3ZBSLIr9eXmQ_5MSoCzBs";
+const CLOUD_NAME = "fpnote";
+const UPLOAD_PRESET = "kansatsu";
+const SKEY = "asobi_session";
+const AI_ENDPOINT = SB_URL + "/functions/v1/kisai";   // 一行記載の叩き(Edge Function)
+
+const CROP = [
+  { re:/OM-1|OM Digital|E-M/i, f:2.0 }, { re:/GFX/i, f:0.79 },
+  { re:/DC-S5|DC-S1|LUMIX/i, f:1.0 },   { re:/X-T|X-S|X-E|X-H|X100/i, f:1.5 },
+  { re:/ILCE-7|A7|ZV-E1/i, f:1.0 },
+];
+
+let field = { name:"", title:"", started_on:"", ended_on:"", lat:null, lng:null, intro:"", id:null, status:"ledger", issue_no:null,
+               start_at:"", distance_km:"", ascent_m:"", duration:"", temp_c:"", cover:null, cropV:null, cropH:null };
+let photos = [];     // {id, file, publicId, url, exif, ev, role, tier, subject, segment, note, voice, status, msg}
+let seq = 0;
+let aiOk = null;     // Edge Function が使えるか(null=未確認)
+
+/* ---------- 小道具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => (s==null?"":String(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtShutter = t => (t==null?null : t>=1 ? t+"s" : "1/"+Math.round(1/t));
+function fmtDate(d){ if(!(d instanceof Date)||isNaN(d)) return null;
+  const p=n=>(n<10?"0":"")+n;
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
+function calcEV(f,t,iso){ if(!f||!t) return null; let ev=Math.log2((f*f)/t); if(iso) ev-=Math.log2(iso/100); return Math.round(ev*10)/10; }
+function calc35(focal, exif35, model){ if(exif35) return Math.round(exif35); if(!focal) return null;
+  for(const c of CROP){ if(c.re.test(model||"")) return Math.round(focal*c.f); } return null; }
+
+/* ---------- 合鍵 ---------- */
+function loadSession(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)); return (s&&s.access_token)?s:null; }catch(e){ return null; } }
+function saveSession(d){ localStorage.setItem(SKEY, JSON.stringify({ access_token:d.access_token, refresh_token:d.refresh_token, expires_at:Date.now()+((d.expires_in||3600)*1000) })); }
+function clearSession(){ localStorage.removeItem(SKEY); }
+async function getToken(){
+  const s = loadSession(); if(!s) return null;
+  if(Date.now() < s.expires_at - 60000) return s.access_token;
+  try{
+    const r = await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{ method:"POST",
+      headers:{ "apikey":SB_KEY, "Content-Type":"application/json" },
+      body: JSON.stringify({ refresh_token:s.refresh_token }) });
+    const d = await r.json();
+    if(!r.ok || !d.access_token){ clearSession(); return null; }
+    saveSession(d); return d.access_token;
+  }catch(e){ return null; }
+}
+async function doLogin(email, pw){
+  const r = await fetch(SB_URL+"/auth/v1/token?grant_type=password",{ method:"POST",
+    headers:{ "apikey":SB_KEY, "Content-Type":"application/json" },
+    body: JSON.stringify({ email, password: pw }) });
+  const d = await r.json();
+  if(!r.ok || !d.access_token) throw new Error(d.error_description || d.msg || "合鍵が合いません");
+  saveSession(d);
+}
+
+/* ---------- Supabase ---------- */
+async function sb(path, opts={}){
+  const token = await getToken();
+  if(!token) throw new Error("合鍵の期限が切れました。ログインし直してください。");
+  const r = await fetch(SB_URL+"/rest/v1/"+path, Object.assign({}, opts, {
+    headers: Object.assign({ "apikey":SB_KEY, "Authorization":"Bearer "+token,
+      "Content-Type":"application/json", "Prefer":"return=representation" }, opts.headers||{}) }));
+  const text = await r.text();
+  if(!r.ok) throw new Error(text.slice(0,200));
+  return text ? JSON.parse(text) : null;
+}
+
+/* ---------- EXIF ---------- */
+async function readExif(file){
+  const d = { captured:null,camera:null,lens:null,focal:null,f35:null,fnum:null,shutter:null,iso:null,lat:null,lng:null };
+  try{
+    const x = await exifr.parse(file, { gps:true, pick:["DateTimeOriginal","CreateDate","Make","Model","LensModel",
+      "FocalLength","FocalLengthIn35mmFormat","FNumber","ExposureTime","ISO","latitude","longitude"] });
+    if(x){
+      d.captured = fmtDate(x.DateTimeOriginal || x.CreateDate);
+      d.camera = [x.Make,x.Model].filter(Boolean).join(" ").replace(/\s+/g," ").trim() || null;
+      d.lens = x.LensModel || null;
+      d.focal = x.FocalLength ? (x.FocalLength<10 ? Math.round(x.FocalLength*10)/10 : Math.round(x.FocalLength)) : null;
+      d.f35 = calc35(x.FocalLength, x.FocalLengthIn35mmFormat, x.Model);
+      d.fnum = x.FNumber ? Math.round(x.FNumber*10)/10 : null;
+      d.shutter = (x.ExposureTime||x.ExposureTime===0) ? x.ExposureTime : null;
+      d.iso = x.ISO || null;
+      if(Number.isFinite(x.latitude) && Number.isFinite(x.longitude)){
+        d.lat = Math.round(x.latitude*1e6)/1e6; d.lng = Math.round(x.longitude*1e6)/1e6; }
+    }
+  }catch(e){}
+  return d;
+}
+async function readCoords(file){
+  try{
+    const { data } = await Tesseract.recognize(file, "eng", {});
+    const m = ((data&&data.text)||"").replace(/[，、]/g,",").match(/(\d{2}\.\d{3,})\s*,\s*(\d{3}\.\d{3,})/);
+    if(!m) return null;
+    const lat=parseFloat(m[1]), lng=parseFloat(m[2]);
+    if(lat<20||lat>46||lng<122||lng>154) return null;
+    return { lat:Math.round(lat*1e6)/1e6, lng:Math.round(lng*1e6)/1e6 };
+  }catch(e){ return null; }
+}
+const isScreenshot = (file, ex) => /screenshot|スクリーンショット/i.test(file.name) || (!ex.camera && !ex.fnum && !ex.shutter);
+
+/* Garmin の画面から、日付・開始時刻・距離・合計タイム・総上昇量を読む */
+async function readGarmin(file){
+  try{
+    const { data } = await Tesseract.recognize(file, "eng", {});
+    const t = ((data && data.text) || "").replace(/[，、]/g, ",");
+    const out = {};
+    // 7月26日 @ 8:20 → 日付と開始時刻(日本語が化けても数字は残る)
+    const md = t.match(/(\d{1,2})\s*[^\d\s]{1,3}\s*(\d{1,2})\s*[^\d\s@]{0,3}\s*@\s*(\d{1,2}:\d{2})/);
+    const pad = s => s && s.length===4 ? "0"+s : s;
+    if(md){ out.month = +md[1]; out.day = +md[2]; out.start = pad(md[3]); }
+    else { const st = t.match(/@\s*(\d{1,2}:\d{2})/); if(st) out.start = pad(st[1]); }
+    // 距離: 「10.69」+ km 表記の近く
+    const km = t.match(/(\d{1,3}\.\d{1,2})\s*[kKiI][mMnN]/);
+    if(km) out.km = km[1];
+    // 合計タイム: h:mm:ss(ペース mm:ss /km と区別するため時:分:秒のみ)
+    const dur = t.match(/\b(\d{1,2}:\d{2}:\d{2})\b/);
+    if(dur) out.duration = dur[1];
+    // 総上昇量: 「983 m」
+    const asc = t.match(/(\d{2,5})\s*m\b/);
+    if(asc) out.ascent = asc[1];
+    // 気温(あれば)
+    const tp = t.match(/(-?\d{1,2})\s*[°˚]?\s*C\b/);
+    if(tp) out.temp = tp[1];
+    return (out.km || out.duration || out.ascent || out.start) ? out : null;
+  }catch(e){ return null; }
+}
+const looksGarmin = t => /\d{1,3}\.\d{1,2}\s*[kKiI][mMnN]/.test(t) || /\d{1,2}:\d{2}:\d{2}/.test(t);
+
+/* ---------- 一行記載の叩き(AI) ---------- */
+async function draftNote(rec){
+  const token = await getToken();
+  const r = await fetch(AI_ENDPOINT, { method:"POST",
+    headers:{ "apikey":SB_KEY, "Authorization":"Bearer "+token, "Content-Type":"application/json" },
+    body: JSON.stringify({ url: rec.url, time: (rec.exif.captured||"").slice(11,16) }) });
+  if(!r.ok) throw new Error("下書きの窓口がまだありません");
+  const d = await r.json();
+  return d;   // { subject, note }
+}
+
+/* ---------- Cloudinary ---------- */
+async function upload(rec){
+  rec.status="uploading"; rec.msg="上げています…"; draw();
+  try{
+    const form = new FormData();
+    form.append("file", rec.file); form.append("upload_preset", UPLOAD_PRESET);
+    const r = await fetch("https://api.cloudinary.com/v1_1/"+CLOUD_NAME+"/image/upload",{ method:"POST", body:form });
+    const d = await r.json();
+    if(!r.ok || !d.secure_url) throw new Error((d.error&&d.error.message) || ("HTTP "+r.status));
+    rec.publicId=d.public_id; rec.url=d.secure_url; rec.status="done"; rec.msg="";
+  }catch(e){ rec.status="error"; rec.msg="上がりませんでした("+(e.message||"通信エラー")+")"; }
+  draw();
+}
+
+/* ---------- トリミング ---------- */
+function coverUrl(){
+  const p = photos.find(x => x.publicId === field.cover);
+  return p ? "https://res.cloudinary.com/"+CLOUD_NAME+"/image/upload/w_900,q_auto,f_auto/"+p.publicId : "";
+}
+const cropState = { V:null, H:null };
+
+function setupCrop(){
+  ["V","H"].forEach(k => {
+    const stage = document.querySelector('[data-crop="'+k+'"]');
+    if(!stage) return;
+    const img = document.getElementById("img-"+k);
+    const zoom = document.getElementById("z-"+k);
+    const saved = k==="V" ? field.cropV : field.cropH;
+    const st = { x:0, y:0, scale:1, natW:0, natH:0, base:1 };
+    cropState[k] = st;
+
+    const apply = () => {
+      img.style.width = (st.natW * st.base * st.scale) + "px";
+      img.style.height = "auto";
+      img.style.transform = "translate("+st.x+"px,"+st.y+"px)";
+    };
+    const clamp = () => {
+      const w = st.natW * st.base * st.scale, h = st.natH * st.base * st.scale;
+      const W = stage.clientWidth, H = stage.clientHeight;
+      st.x = Math.min(0, Math.max(W - w, st.x));
+      st.y = Math.min(0, Math.max(H - h, st.y));
+    };
+    const store = () => {
+      const w = st.natW * st.base * st.scale, h = st.natH * st.base * st.scale;
+      const W = stage.clientWidth, H = stage.clientHeight;
+      const crop = { x: Math.max(0, -st.x / w), y: Math.max(0, -st.y / h),
+                     w: Math.min(1, W / w), h: Math.min(1, H / h) };
+      if(k==="V") field.cropV = crop; else field.cropH = crop;
+    };
+
+    img.onload = () => {
+      st.natW = img.naturalWidth; st.natH = img.naturalHeight;
+      const W = stage.clientWidth, H = stage.clientHeight;
+      st.base = Math.max(W / st.natW, H / st.natH);   // 枠を覆う最小の倍率
+      if(saved && saved.w > 0){
+        // 保存時: crop.w = W / (natW*base*scale) → scale = W / (natW*base*crop.w)
+        st.scale = Math.max(1, Math.min(3, W / (st.natW * st.base * saved.w)));
+        const w = st.natW * st.base * st.scale, h = st.natH * st.base * st.scale;
+        st.x = -saved.x * w; st.y = -saved.y * h;
+        zoom.value = Math.round(st.scale * 100);
+      } else {
+        const w = st.natW * st.base, h = st.natH * st.base;
+        st.x = (W - w) / 2; st.y = (H - h) / 2;   // 既定は中心
+      }
+      clamp(); apply(); store();
+    };
+    if(img.complete && img.naturalWidth) img.onload();
+
+    let dragging = false, px = 0, py = 0;
+    const down = e => { dragging = true; stage.classList.add("dragging");
+      const t = e.touches ? e.touches[0] : e; px = t.clientX; py = t.clientY; };
+    const move = e => { if(!dragging) return;
+      const t = e.touches ? e.touches[0] : e;
+      st.x += t.clientX - px; st.y += t.clientY - py; px = t.clientX; py = t.clientY;
+      clamp(); apply(); if(e.cancelable) e.preventDefault(); };
+    const up = () => { if(!dragging) return; dragging = false;
+      stage.classList.remove("dragging"); store(); };
+    stage.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    stage.addEventListener("touchstart", down, {passive:true});
+    window.addEventListener("touchmove", move, {passive:false});
+    window.addEventListener("touchend", up);
+
+    zoom.oninput = () => {
+      const W = stage.clientWidth, H = stage.clientHeight;
+      const cx = W/2, cy = H/2;
+      const old = st.scale; st.scale = +zoom.value / 100;
+      const r = st.scale / old;
+      st.x = cx - (cx - st.x) * r; st.y = cy - (cy - st.y) * r;
+      clamp(); apply(); store();
+    };
+  });
+}
+
+/* ---------- 既存の号を開く ---------- */
+async function loadFields(){
+  return sb("asobi_fields?select=*&order=started_on.desc");
+}
+async function openField(id){
+  const fs = await sb("asobi_fields?id=eq."+id+"&select=*");
+  const f = fs[0]; if(!f) return;
+  field = { id:f.id, slug:f.slug, name:f.name||"", title:f.title||"", started_on:(f.started_on||""),
+            ended_on:(f.ended_on||""), lat:f.lat, lng:f.lng, intro:f.intro||"", status:f.status,
+            issue_no:f.issue_no,
+            start_at: f.start_at ? new Date(f.start_at).toTimeString().slice(0,5) : "",
+            distance_km: f.distance_km!=null ? String(f.distance_km) : "",
+            ascent_m: f.ascent_m!=null ? String(f.ascent_m) : "",
+            duration: f.duration||"", temp_c: f.temp_c!=null ? String(f.temp_c) : "", cover: f.cover_public_id||null,
+            cropV: f.cover_crop_v||null, cropH: f.cover_crop_h||null };
+  const ps = await sb("asobi_photos?field_id=eq."+id+"&select=*&order=seq.asc");
+  photos = ps.map(p => ({
+    id:"r"+(seq++), name:p.public_id, file:null, publicId:p.public_id, url:p.url,
+    role:p.role||"kansatsu", tier:p.tier||2, part:p.part||"center",
+    subject:p.subject||"", segment:p.segment||"", note:p.note||"", voice:p.voice||"",
+    status:"done", msg:"",
+    ev:p.ev,
+    exif:{ captured: p.captured_at ? (() => { const d=new Date(p.captured_at); const z=n=>(n<10?"0":"")+n;
+             return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds()); })() : null,
+           camera:p.camera, lens:p.lens, focal:p.focal_mm, f35:p.focal_35mm,
+           fnum:p.aperture, shutter:null, iso:p.iso, lat:p.lat, lng:p.lng,
+           shutterText:p.shutter }
+  }));
+  drawMain();
+}
+function newField(){
+  field = { name:"", title:"", started_on:"", ended_on:"", lat:null, lng:null, intro:"", id:null,
+            status:"ledger", issue_no:null, start_at:"", distance_km:"", ascent_m:"", duration:"", temp_c:"", cover:null, cropV:null, cropH:null };
+  photos = []; drawMain();
+}
+
+/* ---------- 画面 ---------- */
+function drawLogin(msg){
+  $("#app").innerHTML = `
+    <p class="label"><a href="index.html" style="color:inherit">← 遊びと観察</a></p>
+    <h1>号をつくる</h1>
+    <div class="loginbox">
+      <label class="field"><span>Mail</span><input type="email" id="em" autocomplete="username"></label>
+      <label class="field"><span>合鍵</span><input type="password" id="pw" autocomplete="current-password"></label>
+      <button class="btn" id="lg">ひらく</button>
+      <p class="status ${msg?'err':''}" id="lgmsg">${esc(msg||"")}</p>
+    </div>`;
+  $("#lg").onclick = async () => {
+    $("#lgmsg").textContent = "確かめています…";
+    try{ await doLogin($("#em").value.trim(), $("#pw").value); drawMain(); }
+    catch(e){ drawLogin(e.message); }
+  };
+  $("#pw").onkeydown = e => { if(e.key==="Enter") $("#lg").click(); };
+}
+
+function rowHtml(r){
+  const e = r.exif||{};
+  const light = [ e.fnum?"f/"+e.fnum:null, fmtShutter(e.shutter), e.iso?"ISO "+e.iso:null, r.ev!=null?"EV "+r.ev:null ].filter(Boolean).join("・");
+  const dist = e.focal ? (e.focal+"mm"+(e.f35?"("+e.f35+"mm相当)":"")) : null;
+  return `
+  <div class="row">
+    ${r.publicId ? `<img class="thumb" src="https://res.cloudinary.com/${CLOUD_NAME}/image/upload/w_192,h_192,c_fill,q_auto,f_auto/${esc(r.publicId)}" alt="">` : `<span class="thumb"></span>`}
+    <div class="rowmain">
+      <div class="rowtop">
+        <span class="tag">${esc((e.captured||"").slice(0,16) || r.name)}</span>
+        <button class="pill ${r.role==='main'?'on':''}" data-role="main" data-id="${r.id}">本文の写真</button>
+        <button class="pill k ${r.role==='kansatsu'?'on k':''}" data-role="kansatsu" data-id="${r.id}">観察写真</button>
+        <button class="pill ${field.cover===r.publicId?'on k':''}" data-cover="${r.id}">${field.cover===r.publicId?"◎ 号の顔":"号の顔にする"}</button>
+        <button class="pill ${r.part!=='omake'?'on':''}" data-part="center" data-id="${r.id}">中心</button>
+        <button class="pill ${r.part==='omake'?'on k':''}" data-part="omake" data-id="${r.id}">おまけ</button>
+        <span class="tag quiet">${esc([dist,light].filter(Boolean).join("｜"))}</span>
+        ${r.status==="done" ? "" : `<span class="tag ${r.status==='error'?'err':''}">${esc(r.msg)}</span>`}
+        <button class="linkish" data-del="${r.id}">この写真を外す</button>
+      </div>
+      <div class="cols">
+        <div>
+          <label class="field"><span>対象</span><input data-f="subject" data-id="${r.id}" value="${esc(r.subject)}"></label>
+          <label class="field"><span>行程</span><input data-f="segment" data-id="${r.id}" value="${esc(r.segment)}"></label>
+        </div>
+        <div>
+          <label class="field"><span>一行記載(見たまま・感情語なし)</span><input data-f="note" data-id="${r.id}" value="${esc(r.note)}"></label>
+          <button class="linkish" data-ai="${r.id}">AIに叩きを書かせる</button>
+          <span class="tag quiet" id="ai-${r.id}"></span>
+        </div>
+      </div>
+      <label class="field"><span>声(この写真に添える言葉・空でよい)</span><textarea data-f="voice" data-id="${r.id}" rows="2">${esc(r.voice)}</textarea></label>
+    </div>
+  </div>`;
+}
+
+function drawMain(){
+  photos.sort((a,b)=> String((a.exif&&a.exif.captured)||"9999").localeCompare(String((b.exif&&b.exif.captured)||"9999")));
+  const n = photos.filter(p=>p.status==="done").length;
+  $("#app").innerHTML = `
+  <p class="label"><a href="index.html" style="color:inherit">← 遊びと観察</a>　|　<a href="daicho.html" style="color:inherit">遊びの記録</a></p>
+  <h1>号をつくる</h1>
+  <p class="quiet small">歩いて、撮って、ここに放り込んで、声を書く。保存すれば記録に残り、公開すれば号になる。<br>途中でやめても消えない。</p>
+
+  <div class="stack-5" style="margin-bottom:var(--s7)">
+    <p class="label" style="margin-bottom:var(--s2)">続きを書く</p>
+    <span style="display:inline-flex;gap:var(--s4);align-items:baseline;flex-wrap:wrap">
+      <select id="pick" style="max-width:420px"><option value="">これまでの号を開く…</option></select>
+      <button class="linkish" id="newf">新しい号をつくる</button>
+      <span class="tag quiet" id="pickmsg">${field.id ? "この号を開いています。保存すると上書きされます。" : "新しい号を書いています。"}</span>
+    </span>
+  </div>
+
+  <h2>1 号のこと</h2>
+  <div class="cols">
+    <div>
+      <label class="field"><span>フィールドの名前</span><input id="f-name" value="${esc(field.name)}" placeholder="例:三峰山"></label>
+      <label class="field"><span>号の題</span><input id="f-title" value="${esc(field.title)}" placeholder="例:奈良、三峰山を歩く"></label>
+    </div>
+    <div>
+      <label class="field"><span>日付(はじまり / おわり)</span>
+        <span style="display:flex;gap:var(--s4)">
+          <input type="date" id="f-from" value="${esc(field.started_on)}">
+          <input type="date" id="f-to" value="${esc(field.ended_on)}">
+        </span></label>
+      <label class="field"><span>位置(緯度, 経度)</span><input id="f-pos" value="${field.lat!=null?field.lat+", "+field.lng:""}" placeholder="地図のスクリーンショットを下に入れれば自動で入ります"></label>
+    </div>
+  </div>
+  <p class="label" style="margin-top:var(--s6)">山行のデータ(Garmin。歩いた号だけ。無ければ空のまま)</p>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s4);margin-top:var(--s3)">
+    <label class="field"><span>Start</span><input id="g-start" value="${esc(field.start_at)}" placeholder="10:03"></label>
+    <label class="field"><span>km</span><input id="g-dist" value="${esc(field.distance_km)}" placeholder="12.05"></label>
+    <label class="field"><span>+m</span><input id="g-asc" value="${esc(field.ascent_m)}" placeholder="828"></label>
+    <label class="field"><span>時間</span><input id="g-dur" value="${esc(field.duration)}" placeholder="5:07:41"></label>
+    <label class="field"><span>℃</span><input id="g-temp" value="${esc(field.temp_c)}" placeholder="22"></label>
+  </div>
+  <label class="field"><span>号の言葉(声・あとから書き足してよい)</span><textarea id="f-intro" rows="4" placeholder="音声入力のまま、整えなくてよい">${esc(field.intro)}</textarea></label>
+
+  <h2>2 写真を入れる</h2>
+  <label class="picker"><span>写真を選ぶ(複数可)<br>
+    <span class="small quiet">カメラの写真も、スマホの写真も、全部ここ。<br>
+    地図の座標のスクリーンショット → 位置に入ります。Garmin の記録のスクリーンショット → 山行のデータに入ります</span></span>
+    <input type="file" id="file-in" accept="image/*" multiple></label>
+  <p class="status" id="upmsg"></p>
+
+  ${field.cover ? `
+  <div class="cropwrap" id="cropwrap">
+    <p class="label">号の顔の切り方</p>
+    <p class="caption">写真をつかんで動かし、下の目盛りで大きさを決めます。スマホとPCで別々に。</p>
+    <div class="croprow">
+      <div class="cropbox">
+        <p>スマホ 3:5</p>
+        <div class="stage stage-v" data-crop="V"><img id="img-V" src="${coverUrl()}" alt=""></div>
+        <div class="zoom"><span class="tag quiet">大きさ</span><input type="range" id="z-V" min="100" max="300" value="100"></div>
+      </div>
+      <div class="cropbox">
+        <p>PC 2.4:1</p>
+        <div class="stage stage-h" data-crop="H"><img id="img-H" src="${coverUrl()}" alt=""></div>
+        <div class="zoom"><span class="tag quiet">大きさ</span><input type="range" id="z-H" min="100" max="300" value="100"></div>
+      </div>
+    </div>
+  </div>` : ""}
+
+  <h2>3 並べて、役割を決めて、書く</h2>
+  <p class="quiet small">上から撮った時刻の順。本文の写真と観察写真は、同じ写真を兼ねない。</p>
+  <p class="small" style="margin-top:var(--s3)">
+    カメラの時計がずれていたとき:
+    <button class="linkish" id="shift-m">−1時間</button>
+    <span class="tag quiet" id="shift-v">0時間</span>
+    <button class="linkish" id="shift-p">+1時間</button>
+    <span class="tag quiet">この号の写真の時刻を、まとめてずらします</span>
+  </p>
+  <div class="rows" id="rows">${photos.map(rowHtml).join("")}</div>
+
+  <div class="bar"><div class="barin">
+    <span class="meta" id="savemsg">${n}枚</span>
+    <button class="btn" id="save">記録に保存</button>
+    <button class="btn btn-accent" id="pub">${field.status==="issue" ? "公開したまま保存" : "号として公開"}</button>
+  </div></div>`;
+
+  $("#file-in").onchange = handleFiles;
+  (async () => {
+    try{
+      const list = await loadFields();
+      const sel = $("#pick"); if(!sel) return;
+      list.forEach(f => {
+        const o = document.createElement("option");
+        o.value = f.id;
+        o.textContent = (f.issue_no?"第"+f.issue_no+"号 ":"") + (f.title||f.name) + "　" + (f.started_on||"") + (f.status==="issue"?"":"(記録のみ)");
+        if(field.id===f.id) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.onchange = e => { if(e.target.value) openField(e.target.value); };
+    }catch(e){}
+  })();
+  $("#newf").onclick = () => newField();
+  ["name","title"].forEach(k => $("#f-"+k).oninput = e => field[k]=e.target.value);
+  $("#f-from").oninput = e => field.started_on=e.target.value;
+  $("#f-to").oninput   = e => field.ended_on=e.target.value;
+  $("#f-intro").oninput= e => field.intro=e.target.value;
+  $("#g-start").oninput= e => field.start_at=e.target.value;
+  $("#g-dist").oninput = e => field.distance_km=e.target.value;
+  $("#g-asc").oninput  = e => field.ascent_m=e.target.value;
+  $("#g-dur").oninput  = e => field.duration=e.target.value;
+  $("#g-temp").oninput = e => field.temp_c=e.target.value;
+  $("#f-pos").oninput  = e => {
+    const m = e.target.value.match(/(-?\d+\.?\d*)[,\s]+(-?\d+\.?\d*)/);
+    if(m){ field.lat=parseFloat(m[1]); field.lng=parseFloat(m[2]); }
+  };
+  document.querySelectorAll("[data-f]").forEach(el => el.oninput = e => {
+    const r = photos.find(p=>p.id===e.target.dataset.id); if(r) r[e.target.dataset.f]=e.target.value; });
+  document.querySelectorAll("[data-role]").forEach(el => el.onclick = e => {
+    const r = photos.find(p=>p.id===e.currentTarget.dataset.id);
+    if(r){ r.role = e.currentTarget.dataset.role; draw(); } });
+  document.querySelectorAll("[data-ai]").forEach(el => el.onclick = async e => {
+    const id = e.currentTarget.dataset.ai;
+    const r = photos.find(p=>p.id===id); if(!r||!r.url) return;
+    const out = $("#ai-"+id); out.textContent = "見ています…";
+    try{
+      const d = await draftNote(r);
+      r.subject = d.subject || r.subject; r.note = d.note || r.note;
+      out.textContent = "叩きです。直してください。"; draw();
+    }catch(err){ out.textContent = err.message; }
+  });
+  document.querySelectorAll("[data-part]").forEach(el => el.onclick = e => {
+    const r = photos.find(p=>p.id===e.currentTarget.dataset.id);
+    if(r){ r.part = e.currentTarget.dataset.part; draw(); } });
+  document.querySelectorAll("[data-cover]").forEach(el => el.onclick = e => {
+    const r = photos.find(p=>p.id===e.currentTarget.dataset.cover);
+    if(r && r.publicId){ field.cover = (field.cover===r.publicId) ? null : r.publicId; draw(); } });
+  document.querySelectorAll("[data-del]").forEach(el => el.onclick = e => {
+    const i = photos.findIndex(p=>p.id===e.currentTarget.dataset.del);
+    if(i>=0){ photos.splice(i,1); draw(); } });
+  $("#shift-m").onclick = () => shiftHours(-1);
+  $("#shift-p").onclick = () => shiftHours(1);
+  setupCrop();
+  $("#save").onclick = () => persist(false);
+  $("#pub").onclick  = () => persist(true);
+}
+const draw = () => { const y=window.scrollY; drawMain(); window.scrollTo(0,y); };
+
+let shifted = 0;
+function shiftHours(h){
+  photos.forEach(p => {
+    if(!p.exif || !p.exif.captured) return;
+    const d = new Date(p.exif.captured.replace(" ","T"));
+    d.setHours(d.getHours() + h);
+    const z = n => (n<10?"0":"")+n;
+    p.exif.captured = d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds());
+  });
+  shifted += h;
+  draw();
+  const el = document.getElementById("shift-v");
+  if(el) el.textContent = (shifted>0?"+":"")+shifted+"時間";
+}
+
+async function handleFiles(ev){
+  const files = Array.from(ev.target.files||[]); ev.target.value="";
+  for(const file of files){
+    const rec = { id:"r"+(seq++), name:file.name, file, exif:null, ev:null, publicId:null, url:null,
+                  role:"kansatsu", tier:2, part:"center", subject:"", segment:"", note:"", voice:"", status:"reading", msg:"読んでいます…" };
+    photos.push(rec); draw();
+    rec.exif = await readExif(file);
+    rec.ev = calcEV(rec.exif.fnum, rec.exif.shutter, rec.exif.iso);
+    if(isScreenshot(file, rec.exif)){
+      rec.msg = "画面の数字を読んでいます…"; draw();
+      const c = await readCoords(file);
+      if(c){ photos.splice(photos.indexOf(rec),1); field.lat=c.lat; field.lng=c.lng;
+             $("#upmsg").textContent = "位置に "+c.lat+", "+c.lng+" が入りました。"; draw(); continue; }
+      const g = await readGarmin(file);
+      if(g){
+        photos.splice(photos.indexOf(rec),1);
+        if(g.start) field.start_at = g.start;
+        if(g.km) field.distance_km = g.km;
+        if(g.ascent) field.ascent_m = g.ascent;
+        if(g.duration) field.duration = g.duration;
+        if(g.temp) field.temp_c = g.temp;
+        if(g.month && g.day && !field.started_on){
+          const y = new Date().getFullYear();
+          const z = n => (n<10?"0":"")+n;
+          field.started_on = y+"-"+z(g.month)+"-"+z(g.day);
+          if(!field.ended_on) field.ended_on = field.started_on;
+        }
+        $("#upmsg").textContent = "山行のデータが入りました:" +
+          [g.start?g.start+" START":null, g.km?g.km+" km":null, g.ascent?"+"+g.ascent+" m":null, g.duration].filter(Boolean).join(" ／ ");
+        draw(); continue;
+      }
+      rec.msg = "数字は読めませんでした。写真として上げます…"; draw();
+    }
+    await upload(rec);
+  }
+}
+
+async function persist(publish){
+  const msg = $("#savemsg");
+  if(!field.name){ msg.textContent = "フィールドの名前を入れてください"; return; }
+  msg.textContent = "保存しています…";
+  try{
+    const body = { name:field.name, title:field.title||field.name, started_on:field.started_on||null,
+      ended_on:field.ended_on||null, intro:field.intro||null, lat:field.lat, lng:field.lng,
+      status: publish ? "issue" : "ledger",
+      start_at: (field.started_on && field.start_at) ? (field.started_on+"T"+(field.start_at.length===5?field.start_at+":00":field.start_at)+"+09:00") : null,
+      distance_km: field.distance_km!=="" ? parseFloat(field.distance_km) : null,
+      ascent_m: field.ascent_m!=="" ? parseInt(field.ascent_m,10) : null,
+      duration: field.duration || null,
+      temp_c: field.temp_c!=="" ? parseFloat(field.temp_c) : null,
+      cover_public_id: field.cover || null,
+      cover_crop_v: field.cropV || null,
+      cover_crop_h: field.cropH || null,
+      slug: (field.slug || (field.name+"-"+(field.started_on||"")).replace(/[^\w\-]+/g,"-").toLowerCase()) };
+    let f;
+    if(field.id){ f = (await sb("asobi_fields?id=eq."+field.id, { method:"PATCH", body:JSON.stringify(body) }))[0]; }
+    else        { f = (await sb("asobi_fields", { method:"POST", body:JSON.stringify(body) }))[0]; field.id=f.id; }
+
+    const rows = photos.filter(p=>p.status==="done").map((p,i)=>({
+      field_id: f.id, seq:i+1, role:p.role, tier:p.tier, part:p.part||"center",
+      public_id:p.publicId, url:p.url,
+      captured_at: p.exif.captured ? p.exif.captured.replace(" ","T")+"+09:00" : null,
+      lat: p.exif.lat!=null ? p.exif.lat : field.lat, lng: p.exif.lng!=null ? p.exif.lng : field.lng,
+      camera:p.exif.camera, lens:p.exif.lens, focal_mm:p.exif.focal, focal_35mm:p.exif.f35,
+      aperture:p.exif.fnum, shutter: fmtShutter(p.exif.shutter) || p.exif.shutterText || null, iso:p.exif.iso, ev:p.ev,
+      subject:p.subject||null, segment:p.segment||null, note:p.note||null, voice:p.voice||null }));
+    await sb("asobi_photos?field_id=eq."+f.id, { method:"DELETE" });
+    if(rows.length) await sb("asobi_photos", { method:"POST", body:JSON.stringify(rows) });
+    field.status = publish ? "issue" : "ledger";
+    msg.textContent = (publish ? "号として公開しました。" : "記録に保存しました。") + "　この号を開いたまま続けられます。";
+  }catch(e){ msg.textContent = "保存できませんでした:"+e.message; }
+}
+
+/* ---------- 起動 ---------- */
+(async () => { (await getToken()) ? drawMain() : drawLogin(); })();
+</script>
+</body>
+</html>

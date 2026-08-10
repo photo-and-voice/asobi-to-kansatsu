@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊びと観察</title>
+<meta name="description" content="登山や散歩で遊んだ時の観察ノート。">
+<meta property="og:title" content="遊びと観察">
+<meta property="og:description" content="登山や散歩で遊んだ時の観察ノート。">
+<meta property="og:site_name" content="遊びと観察">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div id="head"></div>
+<main id="app"><p class="page quiet stack-8">読み込んでいます…</p></main>
+<div id="foot"></div>
+
+<script src="app.js?v=2"></script>
+<script>
+document.getElementById("head").innerHTML = header("");
+document.getElementById("foot").innerHTML = footer();
+
+/* 写真一枚。説明文は本文の写真には付けない。下の淡い一行が遊びの記録への扉。 */
+function fig(p, cls){
+  const rec = [jtime(p.captured_at),
+    [p.aperture ? "f/"+p.aperture : null, p.shutter, p.iso ? "ISO"+p.iso : null]
+      .filter(Boolean).join("・")].filter(Boolean).join("　");
+  return '<figure class="media ' + (cls||"") + '" id="p-' + p.id + '">'
+    + '<img src="' + (p.url || wide(p.public_id, 1600)) + '" alt="' + esc(p.subject||"") + '" loading="lazy">'
+    + (rec ? '<a class="rec" href="daicho.html#p-' + p.id + '">' + esc(rec) + '</a>' : "")
+    + '</figure>';
+}
+
+/* 観察写真。一行記載を持つ。 */
+function kfig(p){
+  const seg = p.segment ? "・" + esc(String(p.segment).split("・").pop()) : "";
+  return '<figure class="media" id="p-' + p.id + '">'
+    + '<img src="' + (p.url || wide(p.public_id, 1600)) + '" alt="' + esc(p.subject||"") + '" loading="lazy">'
+    + '<figcaption class="caption">'
+    +   '<span class="kmeta">' + esc(p.subject||"") + '｜' + jtime(p.captured_at) + seg + '</span>'
+    +   (p.note ? '<br>' + esc(p.note) : "")
+    + '</figcaption>'
+    + '<a class="rec" href="daicho.html#p-' + p.id + '">遊びの記録で見る</a>'
+    + '</figure>';
+}
+
+/* 声のない写真が続くところは、一行に二枚。アルバムの均質さを崩す。 */
+function flow(items){
+  let html = "", i = 0;
+  while(i < items.length){
+    const p = items[i];
+    if(p.voice){ html += '<div class="stack-8">' + fig(p) + '</div>'
+        + '<div class="prose stack-6">' + nl2p(p.voice) + '</div>'; i++; continue; }
+    const q = items[i+1];
+    if(q && !q.voice){
+      html += '<div class="pair stack-8">' + fig(p) + fig(q) + '</div>';
+      i += 2; continue;
+    }
+    html += '<div class="stack-8">' + fig(p) + '</div>';
+    i++;
+  }
+  return html;
+}
+
+(async () => {
+  const app = document.getElementById("app");
+  const slug = new URLSearchParams(location.search).get("slug");
+  if(!slug){ app.innerHTML = '<p class="page quiet stack-8">記事が指定されていません。<a href="kiji.html">記事の一覧へ</a></p>'; return; }
+
+  try{
+    const fs = await sbGet("asobi_fields?slug=eq." + encodeURIComponent(slug) + "&select=*");
+    if(!fs.length) throw new Error("その記事は見つかりませんでした");
+    const f = fs[0];
+    const photos = await sbGet("asobi_photos?field_id=eq." + f.id + "&select=*&order=seq.asc");
+
+    const isOmake = p => p.part === "omake";
+    const mains  = photos.filter(p => p.role==="main" && !isOmake(p));
+    const kans   = photos.filter(p => p.role==="kansatsu" && !isOmake(p));
+    const omake  = photos.filter(isOmake);
+    const cover  = (f.cover_public_id && photos.find(p=>p.public_id===f.cover_public_id)) || mains[0] || photos[0];
+    const body   = mains.filter(p => !cover || p.id !== cover.id);
+
+    document.title = (f.title || f.name || "") + "｜遊びと観察";
+
+    const track = [ f.start_at ? jtime(f.start_at) + " START" : null,
+      f.distance_km!=null ? f.distance_km + " km" : null,
+      f.ascent_m!=null ? "+" + f.ascent_m + " m" : null,
+      f.duration || null, f.temp_c!=null ? f.temp_c + "℃" : null ].filter(Boolean).join(" ／ ");
+
+    let html = "";
+
+    /* 記事の顔。全幅。場所と号数だけを載せる。題は写真の下。 */
+    if(cover){
+      html += '<a class="cover" href="#read" aria-hidden="true" tabindex="-1">'
+        + '<img src="' + coverSrc(f, cover.public_id, window.innerWidth>=900) + '" alt="' + esc(f.name||"") + 'の写真">'
+        + '<div class="veil-a"></div>'
+        + '<div class="vert"><div class="place">' + esc(f.name||"") + '</div>'
+        + '<div class="no">' + kanjiNo(f.issue_no) + '</div></div></a>';
+    }
+
+    html += '<div class="page" id="read">'
+      + '<div class="stack-8">'
+      +   '<p class="meta">' + [plainNo(f.issue_no), period(f)].filter(Boolean).map(s=>'<span>'+s+'</span>').join("") + '</p>'
+      +   '<h1 class="title stack-4">' + esc(f.title || f.name || "") + '</h1>'
+      +   (track ? '<p class="data stack-5"><span>' + esc(track) + '</span></p>' : "")
+      + '</div>';
+
+    if(f.intro) html += '<div class="prose lede stack-8">' + nl2p(f.intro) + '</div>';
+
+    html += flow(body);
+
+    if(kans.length){
+      html += '<hr class="rule"><h2 class="h2"><span class="dot"></span>観察写真</h2>';
+      kans.forEach(p => { html += '<div class="stack-7">' + kfig(p) + '</div>'; });
+    }
+
+    /* おまけ。中心の外にあったこと。軽く、読み段の幅で。 */
+    if(omake.length){
+      html += '<hr class="rule"><h2 class="h3">おまけ</h2>';
+      omake.forEach(p => {
+        html += '<div class="stack-6">' + (p.role==="kansatsu" ? kfig(p) : fig(p, "column")) + '</div>';
+        if(p.voice) html += '<div class="prose stack-5">' + nl2p(p.voice) + '</div>';
+      });
+    }
+
+    html += '<hr class="rule">'
+      + '<p><a href="daicho.html">この日を、遊びの記録で見る</a></p>'
+      + '<div class="pagenav stack-8" id="pagenav"></div>'
+      + '</div>';
+
+    app.innerHTML = html;
+
+    /* 前後の記事 */
+    const all = await sbGet("asobi_fields?status=eq.issue&select=slug,title,name,started_on&order=started_on.desc");
+    const i = all.findIndex(x => x.slug === f.slug);
+    const cell = (x, side) => x
+      ? '<a class="' + (side==="next" ? "r" : "") + '" href="issue.html?slug=' + encodeURIComponent(x.slug) + '">'
+        + '<span class="k">' + (side==="next" ? "次の記事" : "前の記事") + '</span>'
+        + '<span class="t">' + esc(x.title || x.name || "") + '</span></a>'
+      : '<span></span>';
+    document.getElementById("pagenav").innerHTML =
+      cell(all[i+1], "prev") + cell(all[i-1], "next");
+  }catch(e){
+    app.innerHTML = '<p class="page quiet stack-8">読み込めませんでした。' + esc(e.message).slice(0,140) + '</p>';
+  }
+})();
+</script>
+</body>
+</html>
