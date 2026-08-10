@@ -15,39 +15,44 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="head"></div>
 <main id="app"><p class="page quiet stack-8">読み込んでいます…</p></main>
 <div id="foot"></div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script>
 document.getElementById("head").innerHTML = header("");
 document.getElementById("foot").innerHTML = footer();
 
 /* 写真一枚。説明文は本文の写真には付けない。下の淡い一行が遊びの記録への扉。 */
-function fig(p, cls){
-  const rec = [jtime(p.captured_at),
+/* 遊びの記録への扉。どの写真でも同じ形、同じ場所。 */
+function rec(p){
+  const t = [jtime(p.captured_at),
     [p.aperture ? "f/"+p.aperture : null, p.shutter, p.iso ? "ISO"+p.iso : null]
       .filter(Boolean).join("・")].filter(Boolean).join("　");
+  return t ? '<a class="rec" href="daicho.html#p-' + p.id + '">' + esc(t) + '</a>' : "";
+}
+
+function fig(p, cls){
   return '<figure class="media ' + (cls||"") + '" id="p-' + p.id + '">'
     + '<img src="' + (p.url || wide(p.public_id, 1600)) + '" alt="' + esc(p.subject||"") + '" loading="lazy">'
-    + (rec ? '<a class="rec" href="daicho.html#p-' + p.id + '">' + esc(rec) + '</a>' : "")
+    + rec(p)
     + '</figure>';
 }
 
-/* 観察写真。一行記載を持つ。 */
-function kfig(p){
+/* 観察写真。一行記載を持つ。扉は本文の写真と同じ、数字の行。 */
+function kfig(p, cls){
   const seg = p.segment ? "・" + esc(String(p.segment).split("・").pop()) : "";
-  return '<figure class="media" id="p-' + p.id + '">'
+  return '<figure class="media ' + (cls||"") + '" id="p-' + p.id + '">'
     + '<img src="' + (p.url || wide(p.public_id, 1600)) + '" alt="' + esc(p.subject||"") + '" loading="lazy">'
     + '<figcaption class="caption">'
     +   '<span class="kmeta">' + esc(p.subject||"") + '｜' + jtime(p.captured_at) + seg + '</span>'
     +   (p.note ? '<br>' + esc(p.note) : "")
     + '</figcaption>'
-    + '<a class="rec" href="daicho.html#p-' + p.id + '">遊びの記録で見る</a>'
+    + rec(p)
     + '</figure>';
 }
 
@@ -125,7 +130,7 @@ function flow(items){
     if(omake.length){
       html += '<hr class="rule"><h2 class="h3">おまけ</h2>';
       omake.forEach(p => {
-        html += '<div class="stack-6">' + (p.role==="kansatsu" ? kfig(p) : fig(p, "column")) + '</div>';
+        html += '<div class="stack-6">' + (p.role==="kansatsu" ? kfig(p, "column") : fig(p, "column")) + '</div>';
         if(p.voice) html += '<div class="prose stack-5">' + nl2p(p.voice) + '</div>';
       });
     }

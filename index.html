@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="head"></div>
@@ -52,7 +52,7 @@
   </div>
 </div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script>
 document.getElementById("head").innerHTML = header("");
 
@@ -83,7 +83,12 @@ document.getElementById("head").innerHTML = header("");
     const byField = {};
     photos.forEach(p => { (byField[p.field_id] = byField[p.field_id] || []).push(p); });
     const of = id => fields.find(x=>x.id===id) || {};
-    const count = () => window.innerWidth >= 900 ? 16 : 9;
+    /* 段の途中で途切れないように、列の数で割り切れる枚数だけ出す。 */
+    const cols  = () => window.innerWidth >= 900 ? 8 : 3;
+    const count = () => {
+      const c = cols(), max = window.innerWidth >= 900 ? 16 : 9;
+      return Math.max(c, Math.floor(Math.min(photos.length, max) / c) * c);
+    };
 
     function draw(){
       const n = count();

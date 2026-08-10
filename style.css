@@ -92,8 +92,8 @@ ul{list-style:none}
   text-shadow:0 1px 14px rgba(0,27,60,.5)}
 .cover .vert>div{white-space:nowrap}
 .cover .vert .place{font-size:40px;font-weight:500;letter-spacing:.16em}
-.cover .vert .no{margin-right:var(--s4);font-size:15px;letter-spacing:.24em;opacity:.9}
-.cover .foot-in{position:absolute;left:20px;right:20px;bottom:24px;color:#fff;
+.cover .vert .no{margin-right:var(--s2);font-size:15px;letter-spacing:.24em;opacity:.9}
+.cover .foot-in{position:absolute;left:20px;right:20px;bottom:44px;color:#fff;
   text-shadow:0 1px 14px rgba(0,27,60,.55)}
 
 .cover .foot-in .lead{font-size:24px;font-weight:500;line-height:1.5;letter-spacing:.03em}
@@ -174,7 +174,7 @@ ul{list-style:none}
   .cover{aspect-ratio:2.4/1;max-height:82vh}
   .cover .vert{top:44px;right:44px}
   .cover .vert .place{font-size:44px}
-  .cover .foot-in{left:44px;right:auto;bottom:44px;max-width:54%}
+  .cover .foot-in{left:44px;right:auto;bottom:76px;max-width:54%}
   .cover .foot-in .lead{font-size:32px}
   .tiles{grid-template-columns:repeat(8,1fr)}
 }
